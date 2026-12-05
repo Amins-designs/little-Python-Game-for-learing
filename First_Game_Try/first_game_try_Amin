@@ -1,0 +1,256 @@
+import pygame
+pygame.init()
+
+
+
+# ==============================================================================
+# Windowsettings
+# ==============================================================================
+Window_h = 900
+Window_w = 600
+screen = pygame.display.set_mode((Window_h, Window_w))
+pygame.display.set_caption("Amins PY Game")
+icon = pygame.image.load("Ubuntu_and_Ubuntu_Server_Icon.png")
+pygame.display.set_icon(icon)
+
+
+
+# ==============================================================================
+# Varibles
+# ==============================================================================
+
+Points = 0
+timeleft = 0
+timeover = False
+run = True
+impuls = False
+while_counter = 0
+start_ticks = 0  
+settingsmenu = False
+
+
+
+# ==============================================================================
+# Objects
+# ==============================================================================
+box = pygame.Rect(0, 0, 100, 50)
+box.midtop = (Window_w // 2 + 150, 0)
+player = pygame.Rect((425, 275, 25, 25))
+Gameoverbox = pygame.Rect(0, 0, 400, 150)
+Gameoverbox.center = (Window_w / 2 + 150, Window_h / 2 - 250)
+retry_box = pygame.Rect(0, 0, 200, 50)
+retry_box.midtop = (Window_w // 2 + 50 , 300)
+setting_box = pygame.Rect(0, 0, 200, 50)
+setting_box.midtop = (Window_w // 2 + 250 , 300)
+quit_box  = pygame.Rect(0, 0, 200, 50)
+quit_box.midtop = (Window_w // 2 + 150 , 350)
+
+clock = pygame.time.Clock()
+font = pygame.font.SysFont(None, 36)
+
+
+
+
+
+# ==============================================================================
+# User Settings
+# ==============================================================================
+
+Userspeed_setting = 6 # between 1-15
+starttime = 10  # for start up difficulti maybe 10-999999...
+
+
+
+
+
+# ==============================================================================
+# DEF's
+# ==============================================================================
+
+
+
+def reset_game():
+    global timeover, Points, start_ticks, impuls, while_counter
+
+    timeover = False
+    Points = 0
+    impuls = False
+    while_counter = 0
+
+    player.topleft = (425, 275)
+    start_ticks = pygame.time.get_ticks()
+
+def update_timer():
+    global timeleft, timeover
+    if not timeover:
+        
+        elapsed_millisec = pygame.time.get_ticks() - start_ticks
+        timeleft = starttime - (elapsed_millisec // 100)
+
+    if timeleft <= 0:
+        timeleft = 0
+        timeover = True
+
+
+def move_player():
+    if not timeover:
+        key = pygame.key.get_pressed()
+
+        # Left
+        if key[pygame.K_a] or key[pygame.K_LEFT]:
+            player.move_ip(-1, 0)
+   
+
+        # Right
+        if key[pygame.K_d] or key[pygame.K_RIGHT]:
+            player.move_ip(1, 0)
+
+        # Up
+        if key[pygame.K_w] or key[pygame.K_UP]:
+            player.move_ip(0, -1)
+
+        # Down
+        if key[pygame.K_s] or key[pygame.K_DOWN]:
+            player.move_ip(0, 1)
+
+
+
+
+def check_collisions():
+    # Collision with wall
+    screen_rect = screen.get_rect()
+    player.clamp_ip(screen_rect)
+
+    # Collision with timer
+    if player.colliderect(box):
+        overlap_links = player.right - box.left
+        overlap_rechts = box.right - player.left
+        overlap_oben = player.bottom - box.top
+        overlap_unten = box.bottom - player.top
+
+        kleinste = min(overlap_links, overlap_rechts, overlap_oben, overlap_unten)
+
+        if kleinste == overlap_links:
+            player.right = box.left
+        elif kleinste == overlap_rechts:
+            player.left = box.right
+        elif kleinste == overlap_oben:
+            player.bottom = box.top
+        elif kleinste == overlap_unten:
+            player.top = box.bottom
+
+
+
+def draw_objects():
+    screen.fill((64, 64, 64))
+
+    # Spieler & Timer-Box zeichnen
+    pygame.draw.rect(screen, (0, 0, 0), player)
+    pygame.draw.rect(screen, (255, 255, 255), player, 2)
+    pygame.draw.rect(screen, (0, 0, 0), box)
+    pygame.draw.rect(screen, (255, 255, 255), box, 2)
+
+    
+
+
+
+    # Game Over Box zeichnen
+    if timeover == True and settingsmenu == False:
+        pygame.draw.rect(screen, (0, 0, 0), Gameoverbox)
+        pygame.draw.rect(screen, (255, 255, 255), Gameoverbox, 2)
+        pygame.draw.rect(screen, (0, 0, 0), retry_box)
+        pygame.draw.rect(screen, (255, 255, 255), retry_box,2)
+        pygame.draw.rect(screen, (0, 0, 0), setting_box)
+        pygame.draw.rect(screen, (255, 255, 255), setting_box,2)
+        pygame.draw.rect(screen, (0, 0, 0), quit_box)
+        pygame.draw.rect(screen, (255, 255, 255), quit_box,2)
+
+
+def draw_text():
+    # Timer count
+    time_surface = font.render(f"{timeleft}", True, (255, 255, 255))
+    time_rect = time_surface.get_rect(center=box.center)
+    screen.blit(time_surface, time_rect)
+
+
+    # Game Over Text
+    if timeover == True and settingsmenu == False:
+        info_surface = font.render("Time is up!!", True, (255, 255, 255))
+        info_rect = info_surface.get_rect(center=Gameoverbox.center)
+        screen.blit(info_surface, info_rect)
+
+        info_surface = font.render("Try again?", True, (255, 255, 255))
+        info_rect = info_surface.get_rect(center=retry_box.center)
+        screen.blit(info_surface, info_rect)
+
+        info_surface = font.render("Settings!", True, (255, 255, 255))
+        info_rect = info_surface.get_rect(center=setting_box.center)
+        screen.blit(info_surface, info_rect)
+
+        info_surface = font.render("Quit? ", True, (255, 255, 255))
+        info_rect = info_surface.get_rect(center=quit_box.center)
+        screen.blit(info_surface, info_rect)
+
+
+
+def check_events():
+    global run,  settingsmenu
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            run = False
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:  
+            if timeover and retry_box.collidepoint(event.pos):
+                reset_game()
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:  
+                    if timeover and quit_box.collidepoint(event.pos):
+                        pygame.quit()
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:  
+                    if timeover and setting_box.collidepoint(event.pos):
+                        settingsmenu = True
+                            
+
+
+
+
+# ==============================================================================
+# MAIN WHILE 
+# ==============================================================================
+
+impuls = False
+while_counter = 0
+
+move_interval = Userspeed_setting
+
+ 
+while run:
+
+    check_events()
+    update_timer()
+    draw_objects()
+    draw_text()
+
+    # movementspeed + logic for speed controlling via User Setting (Userspeed_setting)
+    if impuls == True:
+        move_player()
+        impuls = False
+    while_counter += 2
+    if while_counter >= move_interval:
+        impuls = True
+        while_counter = 0
+    #print(impuls) # debug helper print acitcat if nessesarly
+
+    check_collisions()
+
+    pygame.display.update()
+
+pygame.quit()
+
+
+
+
+
+
+
